@@ -1,0 +1,101 @@
+.app-state-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-low);
+}
+
+.app-state-card--error {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-soft);
+}
+
+.app-state-title {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.app-state-description {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.app-state-meta {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.app-state-actions {
+  margin-top: var(--space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-lg);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--motion-short) ease;
+}
+
+.app-btn--primary {
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.app-btn--primary:hover {
+  background-color: var(--color-brand-strong);
+}
+
+.app-btn--secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.app-btn--secondary:hover {
+  background-color: var(--color-surface-alt);
+}
+
+.app-btn--danger {
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.app-btn--danger:hover {
+  background-color: var(--color-danger);
+  color: var(--color-on-brand);
+}
+
+.app-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.app-loading__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-brand);
+  flex-shrink: 0;
+}
+
+.app-loading--sm {
+  padding: var(--space-md);
+}

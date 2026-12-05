@@ -1,0 +1,91 @@
+{
+  "restaurant": "Ngô Chicken",
+  "layout": {
+    "columns": 2,
+    "rows": 4,
+    "entrancePosition": "bottom",
+    "entranceLabel": "Cửa ra vào"
+  },
+  "tables": [
+    {
+      "id": "ban-05",
+      "code": "BAN-05",
+      "name": "Bàn 5",
+      "row": 1,
+      "column": 1,
+      "sortOrder": 5,
+      "qrToken": "nc_qr_5f8a2c1e9b4d4a7091f205",
+      "isActive": true
+    },
+    {
+      "id": "ban-01",
+      "code": "BAN-01",
+      "name": "Bàn 1",
+      "row": 1,
+      "column": 2,
+      "sortOrder": 1,
+      "qrToken": "nc_qr_1a9e3b7c4d2f4e81a3c001",
+      "isActive": true
+    },
+    {
+      "id": "ban-06",
+      "code": "BAN-06",
+      "name": "Bàn 6",
+      "row": 2,
+      "column": 1,
+      "sortOrder": 6,
+      "qrToken": "nc_qr_6d4c8e2a1f7b4c92b4d106",
+      "isActive": true
+    },
+    {
+      "id": "ban-02",
+      "code": "BAN-02",
+      "name": "Bàn 2",
+      "row": 2,
+      "column": 2,
+      "sortOrder": 2,
+      "qrToken": "nc_qr_2b7f4a8d9e1c4b63c5e202",
+      "isActive": true
+    },
+    {
+      "id": "ban-07",
+      "code": "BAN-07",
+      "name": "Bàn 7",
+      "row": 3,
+      "column": 1,
+      "sortOrder": 7,
+      "qrToken": "nc_qr_7e3b9d1f2a6c4f54d6f307",
+      "isActive": true
+    },
+    {
+      "id": "ban-03",
+      "code": "BAN-03",
+      "name": "Bàn 3",
+      "row": 3,
+      "column": 2,
+      "sortOrder": 3,
+      "qrToken": "nc_qr_3c6a1f9e4b8d4a75e7a403",
+      "isActive": true
+    },
+    {
+      "id": "ban-08",
+      "code": "BAN-08",
+      "name": "Bàn 8",
+      "row": 4,
+      "column": 1,
+      "sortOrder": 8,
+      "qrToken": "nc_qr_8f2d6c4a7e3b4d86f8b508",
+      "isActive": true
+    },
+    {
+      "id": "ban-04",
+      "code": "BAN-04",
+      "name": "Bàn 4",
+      "row": 4,
+      "column": 2,
+      "sortOrder": 4,
+      "qrToken": "nc_qr_4a5e8b2c6f9d4e97a9c604",
+      "isActive": true
+    }
+  ]
+}

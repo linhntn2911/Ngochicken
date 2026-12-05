@@ -1,0 +1,127 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isNotAnonymous() {
+      return isSignedIn()
+        && request.auth.token.get(['firebase', 'sign_in_provider'], '') != 'anonymous';
+    }
+
+    function isActiveAdmin() {
+      return isNotAnonymous()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true;
+    }
+
+    match /users/{uid} {
+      // Signed-in non-anonymous staff can read only their own profile so disabled status is reported cleanly
+      allow get: if isNotAnonymous() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /tables/{tableId} {
+      // Public QR entry validation reads minimal table metadata (no staff credentials or customer PII)
+      allow read: if true;
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isActiveAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    match /menuItems/{itemId} {
+      allow read: if isActiveAdmin() || resource.data.isVisible == true;
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    match /auditEvents/{eventId} {
+      allow read: if isActiveAdmin();
+      allow create: if isActiveAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole == 'admin';
+      allow update, delete: if false;
+    }
+
+    function isValidAdminOrderTransition() {
+      let fromStatus = resource.data.status;
+      let toStatus = request.resource.data.status;
+      let immutableUnchanged =
+        request.resource.data.orderCode == resource.data.orderCode
+        && request.resource.data.tableId == resource.data.tableId
+        && request.resource.data.customerUid == resource.data.customerUid
+        && request.resource.data.items == resource.data.items
+        && request.resource.data.totalAmountVnd == resource.data.totalAmountVnd
+        && request.resource.data.idempotencyKey == resource.data.idempotencyKey;
+
+      let validEdge =
+        (fromStatus == 'new' && toStatus in ['confirmed', 'rejected'])
+        || (fromStatus == 'confirmed' && toStatus in ['preparing', 'completed'])
+        || (fromStatus == 'preparing' && toStatus == 'ready')
+        || (fromStatus == 'ready' && toStatus == 'completed');
+
+      let validRejectionReason =
+        toStatus != 'rejected'
+        || (
+          request.resource.data.rejectionReason is string
+          && request.resource.data.rejectionReason.size() >= 1
+          && request.resource.data.rejectionReason.size() <= 300
+        );
+
+      return immutableUnchanged && validEdge && validRejectionReason;
+    }
+
+    match /orders/{orderId} {
+      allow read: if isActiveAdmin()
+        || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.totalAmountVnd is int
+        && request.resource.data.totalAmountVnd > 0
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 30;
+      allow update: if isActiveAdmin() && isValidAdminOrderTransition();
+      allow delete: if false;
+
+      match /statusEvents/{eventId} {
+        allow read: if isActiveAdmin()
+          || (
+            isSignedIn()
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
+          );
+        allow create: if (
+          isSignedIn()
+          && request.resource.data.fromStatus == null
+          && request.resource.data.toStatus == 'new'
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.actorRole == 'customer'
+        ) || (
+          isActiveAdmin()
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.actorRole == 'admin'
+          && request.resource.data.fromStatus in ['new', 'confirmed', 'preparing', 'ready']
+          && request.resource.data.toStatus in ['confirmed', 'rejected', 'preparing', 'ready', 'completed']
+        );
+        allow update, delete: if false;
+      }
+    }
+
+    match /orderIdempotency/{keyId} {
+      allow read: if isSignedIn()
+        && (resource == null || resource.data.customerUid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.customerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

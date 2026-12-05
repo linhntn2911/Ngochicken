@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+*.log
+.env.local
+.env.*.local
+*service-account*.json
+firebase-debug.log
+firestore-debug.log
+playwright-report/
+test-results/
+.idea/
+.DS_Store
+Thumbs.db

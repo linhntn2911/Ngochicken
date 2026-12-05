@@ -1,0 +1,19 @@
+{
+  "description": "Initial local emulator seed profiles for Ngô Chicken staff auth",
+  "users": [
+    {
+      "uid": "admin-active-01",
+      "displayName": "Chủ quán Ngô Chicken",
+      "email": "admin@ngochicken.local",
+      "role": "admin",
+      "isActive": true
+    },
+    {
+      "uid": "admin-disabled-01",
+      "displayName": "Tài khoản đã khóa",
+      "email": "disabled@ngochicken.local",
+      "role": "admin",
+      "isActive": false
+    }
+  ]
+}
