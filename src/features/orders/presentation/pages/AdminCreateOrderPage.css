@@ -1,0 +1,151 @@
+.admin-create-order {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-create-order__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-create-order__title {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.admin-create-order__subtitle {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-create-order__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 820px) {
+  .admin-create-order__grid {
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: start;
+  }
+}
+
+.admin-create-order__panel {
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e5dfd3);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-create-order__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.admin-create-order__input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border, #e5dfd3);
+  background: var(--color-bg, #faf5ec);
+  font: inherit;
+}
+
+.admin-create-order__menu-list,
+.admin-create-order__cart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.admin-create-order__menu-row,
+.admin-create-order__cart-item {
+  border: 1px solid var(--color-border, #e5dfd3);
+  border-radius: 10px;
+  background: var(--color-bg, #faf5ec);
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-create-order__cart-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.admin-create-order__price {
+  font-size: 0.84rem;
+  color: var(--color-primary, #6b8e3d);
+  font-weight: 700;
+}
+
+.admin-create-order__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.admin-create-order__sizes .size-pill-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border, #d8d0c0);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text, #2f2a22);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-create-order__sizes .size-pill-btn:hover {
+  border-color: var(--color-primary, #6b8e3d);
+}
+
+.admin-create-order__sizes .size-pill-btn--active {
+  border-color: var(--color-primary, #6b8e3d);
+  background: #eaf3df;
+  color: #3f5c1e;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(107, 142, 61, 0.2);
+}
+
+.admin-create-order__cart-top,
+.admin-create-order__cart-controls,
+.admin-create-order__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-create-order__total {
+  font-size: 1.05rem;
+  padding-top: 4px;
+}
+
+.admin-create-order__existing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--color-border, #e5dfd3);
+}

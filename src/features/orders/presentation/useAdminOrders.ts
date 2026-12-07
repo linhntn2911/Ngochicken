@@ -21,7 +21,7 @@ const DEFAULT_FILTERS: AdminOrderFilters = {
   dateTo: '',
 };
 
-export const ADMIN_ORDERS_PAGE_SIZE = 10;
+export const ADMIN_ORDERS_PAGE_SIZE = 5;
 
 export function useAdminOrders(repository: AdminOrderRepository = firestoreOrderRepository) {
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { createAdminOrderError } from '../../src/features/orders/data/order-mapper';
 import type { Order, OrderStatusEvent } from '../../src/features/orders/domain/order-entities';
@@ -110,7 +111,11 @@ describe('AdminOrdersPage', () => {
       }),
     };
 
-    render(<AdminOrdersPage repository={repo} />);
+    render(
+      <MemoryRouter>
+        <AdminOrdersPage repository={repo} />
+      </MemoryRouter>,
+    );
 
     expect(screen.getAllByText('NC-20261205-0001').length).toBeGreaterThan(0);
 
@@ -163,7 +168,11 @@ describe('AdminOrdersPage', () => {
       }),
     };
 
-    render(<AdminOrdersPage repository={repo} />);
+    render(
+      <MemoryRouter>
+        <AdminOrdersPage repository={repo} />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đơn' }));
 
     await waitFor(() => {
@@ -171,7 +180,7 @@ describe('AdminOrdersPage', () => {
     });
   });
 
-  it('paginates order history when there are more than 10 orders', () => {
+  it('paginates order history when there are more than 5 orders', () => {
     const manyOrders: Order[] = Array.from({ length: 12 }, (_, idx) => ({
       id: `ord-${idx + 1}`,
       orderCode: `NC-20261205-${String(idx + 1).padStart(4, '0')}`,
@@ -209,17 +218,21 @@ describe('AdminOrdersPage', () => {
       transitionOrderStatus: vi.fn(),
     };
 
-    render(<AdminOrdersPage repository={repo} />);
+    render(
+      <MemoryRouter>
+        <AdminOrdersPage repository={repo} />
+      </MemoryRouter>,
+    );
 
-    expect(screen.getByText('Trang 1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('Trang 1 / 3')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /NC-20261205-0001/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /NC-20261205-0011/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /NC-20261205-0006/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sau' }));
-    expect(screen.getByText('Trang 2 / 2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /NC-20261205-0011/ })).toBeInTheDocument();
+    expect(screen.getByText('Trang 2 / 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /NC-20261205-0006/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Trước' }));
-    expect(screen.getByText('Trang 1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('Trang 1 / 3')).toBeInTheDocument();
   });
 });

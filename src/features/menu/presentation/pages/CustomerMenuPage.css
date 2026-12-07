@@ -193,3 +193,16 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
+
+.sticky-cart-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sticky-cart-bar__btn--ghost {
+  background-color: transparent;
+  color: var(--color-on-brand);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  padding: 0 var(--space-md);
+}

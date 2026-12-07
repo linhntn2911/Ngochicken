@@ -6,9 +6,14 @@ import './OrderConfirmationView.css';
 export interface OrderConfirmationViewProps {
   order: Order;
   onOrderMore: () => void;
+  onTrackOrder?: () => void;
 }
 
-export function OrderConfirmationView({ order, onOrderMore }: OrderConfirmationViewProps) {
+export function OrderConfirmationView({
+  order,
+  onOrderMore,
+  onTrackOrder,
+}: OrderConfirmationViewProps) {
   return (
     <section className="order-confirm" aria-labelledby="order-confirm-title">
       <div className="order-confirm__badge">{vi.orders.statusNewLabel}</div>
@@ -55,9 +60,20 @@ export function OrderConfirmationView({ order, onOrderMore }: OrderConfirmationV
         <strong className="tabular-nums">{formatVnd(order.totalAmountVnd)}</strong>
       </div>
 
-      <button type="button" className="app-btn app-btn--primary" onClick={onOrderMore}>
-        {vi.orders.orderMoreButton}
-      </button>
+      <div className="order-confirm__actions">
+        {onTrackOrder ? (
+          <button type="button" className="app-btn app-btn--primary" onClick={onTrackOrder}>
+            {vi.orders.tracking.trackOrderButton}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={onTrackOrder ? 'app-btn app-btn--secondary' : 'app-btn app-btn--primary'}
+          onClick={onOrderMore}
+        >
+          {vi.orders.orderMoreButton}
+        </button>
+      </div>
     </section>
   );
 }

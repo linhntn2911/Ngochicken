@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { vi } from '../../../core/i18n/vi';
 import { formatVnd } from '../../menu/domain/menu-entities';
 import type { Order, OrderStatus, OrderStatusEvent } from '../domain/order-entities';
-import { ALLOWED_ORDER_TRANSITIONS } from '../domain/order-transitions';
+import { ACTIVE_QUEUE_STATUSES, ALLOWED_ORDER_TRANSITIONS } from '../domain/order-transitions';
 
 export interface OrderDetailPanelProps {
   order: Order | null;
@@ -44,6 +45,7 @@ export function OrderDetailPanel({
   const allowedNext = ALLOWED_ORDER_TRANSITIONS[order.status] ?? [];
   const forwardAction = NEXT_FORWARD_ACTION[order.status];
   const canReject = allowedNext.includes('rejected');
+  const canEditItems = ACTIVE_QUEUE_STATUSES.has(order.status);
   const isRejecting = rejectingOrderId === order.id;
 
   async function handleConfirmReject() {
@@ -110,7 +112,7 @@ export function OrderDetailPanel({
         </div>
       </div>
 
-      {(forwardAction || canReject) && (
+      {(forwardAction || canReject || canEditItems) && (
         <div className="admin-order-detail__actions">
           {forwardAction ? (
             <button
@@ -127,6 +129,15 @@ export function OrderDetailPanel({
             >
               {forwardAction.label}
             </button>
+          ) : null}
+
+          {canEditItems ? (
+            <Link
+              to={`/admin/orders/new?tableId=${order.tableId}`}
+              className="app-btn app-btn--secondary"
+            >
+              Thêm / bớt món
+            </Link>
           ) : null}
 
           {canReject && !isRejecting ? (

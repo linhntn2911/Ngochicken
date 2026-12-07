@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { createFoundationError } from '../../../../core/errors/error-messages';
 import { vi } from '../../../../core/i18n/vi';
 import { AppEmpty } from '../../../../core/ui/AppEmpty';
@@ -6,12 +6,17 @@ import { AppError } from '../../../../core/ui/AppError';
 import { AppLoading } from '../../../../core/ui/AppLoading';
 import { usePublicTableEntry } from '../../../tables/presentation/usePublicTableEntry';
 
-const CustomerMenuPage = lazy(
-  () => import('../../../menu/presentation/pages/CustomerMenuPage'),
-);
+const loadCustomerMenuPage = () => import('../../../menu/presentation/pages/CustomerMenuPage');
+const CustomerMenuPage = lazy(loadCustomerMenuPage);
 
 export default function PublicFoundationPage() {
   const { resolution, retry } = usePublicTableEntry();
+
+  useEffect(() => {
+    if (resolution.status === 'loading') {
+      void loadCustomerMenuPage();
+    }
+  }, [resolution.status]);
 
   if (resolution.status === 'loading') {
     return <AppLoading label={vi.tables.publicEntry.checkingTitle} />;
@@ -45,7 +50,7 @@ export default function PublicFoundationPage() {
 
   if (resolution.status === 'valid') {
     return (
-      <Suspense fallback={<AppLoading />}>
+      <Suspense fallback={<AppLoading label={vi.tables.publicEntry.checkingTitle} />}>
         <CustomerMenuPage table={resolution.table} />
       </Suspense>
     );

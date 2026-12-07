@@ -90,7 +90,28 @@ describe('AdminTableMapPage', () => {
           }}
         >
           <AdminLayout>
-            <AdminTableMapPage repository={repo} />
+            <AdminTableMapPage
+              repository={repo}
+              orderRepository={{
+                subscribeRecentOrders(onData) {
+                  onData([
+                    {
+                      id: 'ord-ban1',
+                      orderCode: 'NC-1',
+                      tableId: 'ban-01',
+                      tableName: 'Bàn 1',
+                      customerUid: 'anon-1',
+                      status: 'new',
+                      items: [],
+                      itemCount: 2,
+                      totalAmountVnd: 75000,
+                      idempotencyKey: 'k1',
+                    },
+                  ]);
+                  return () => {};
+                },
+              }}
+            />
           </AdminLayout>
         </AuthProvider>
       </MemoryRouter>,
@@ -99,6 +120,7 @@ describe('AdminTableMapPage', () => {
     for (let i = 1; i <= 8; i += 1) {
       expect(screen.getByText(`Bàn ${i}`)).toBeInTheDocument();
     }
+    expect(screen.getByText('Cần thu: 75.000đ')).toBeInTheDocument();
     expect(screen.getByLabelText('Cửa ra vào')).toBeInTheDocument();
 
     await waitFor(() => {

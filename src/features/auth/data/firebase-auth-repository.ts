@@ -1,5 +1,7 @@
 import {
+  browserLocalPersistence,
   onAuthStateChanged,
+  setPersistence,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   type User,
@@ -38,20 +40,65 @@ async function resolveAdminProfile(user: User): Promise<AdminProfile> {
   return profile;
 }
 
+const ADMIN_PROFILE_CACHE_KEY = 'ngochicken:admin_profile_cache';
+
+export function getCachedAdminProfile(expectedUid?: string): AdminProfile | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(ADMIN_PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminProfile;
+    if (
+      parsed &&
+      typeof parsed.uid === 'string' &&
+      parsed.uid.length > 0 &&
+      (!expectedUid || parsed.uid === expectedUid) &&
+      parsed.role === 'admin' &&
+      parsed.isActive
+    ) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedAdminProfile(profile: AdminProfile | null): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (!profile) {
+      window.localStorage.removeItem(ADMIN_PROFILE_CACHE_KEY);
+    } else {
+      window.localStorage.setItem(ADMIN_PROFILE_CACHE_KEY, JSON.stringify(profile));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export class FirebaseAuthRepository implements AuthRepository {
   subscribeAuthState(onChange: (state: AuthSessionState) => void): () => void {
     const { auth } = getFirebaseClients();
 
     return onAuthStateChanged(auth, async (user) => {
       if (!user || user.isAnonymous) {
+        saveCachedAdminProfile(null);
         onChange({ status: 'unauthenticated' });
         return;
       }
 
+      const cached = getCachedAdminProfile(user.uid);
+      if (cached) {
+        onChange({ status: 'authenticated', profile: cached });
+      }
+
       try {
         const profile = await resolveAdminProfile(user);
+        saveCachedAdminProfile(profile);
         onChange({ status: 'authenticated', profile });
       } catch (error) {
+        saveCachedAdminProfile(null);
         onChange({
           status: 'unauthorized',
           error: mapFirebaseAuthError(error),
@@ -65,14 +112,19 @@ export class FirebaseAuthRepository implements AuthRepository {
     const { auth } = getFirebaseClients();
 
     try {
+      await setPersistence(auth, browserLocalPersistence);
       const credential = await signInWithEmailAndPassword(auth, validated.email, validated.password);
-      return await resolveAdminProfile(credential.user);
+      const profile = await resolveAdminProfile(credential.user);
+      saveCachedAdminProfile(profile);
+      return profile;
     } catch (error) {
+      saveCachedAdminProfile(null);
       throw mapFirebaseAuthError(error);
     }
   }
 
   async signOut(): Promise<void> {
+    saveCachedAdminProfile(null);
     const { auth } = getFirebaseClients();
     await firebaseSignOut(auth);
   }

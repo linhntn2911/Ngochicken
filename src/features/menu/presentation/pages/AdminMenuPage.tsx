@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { vi } from '../../../../core/i18n/vi';
 import { AppEmpty } from '../../../../core/ui/AppEmpty';
 import { AppError } from '../../../../core/ui/AppError';
@@ -48,7 +48,6 @@ export default function AdminMenuPage({ repository }: AdminMenuPageProps) {
     toggleItemVisibility,
     toggleItemAvailability,
     deleteMenuItem,
-    uploadItemImage,
   } = useAdminMenu(actorUid, repository);
 
   const [activeTab, setActiveTab] = useState<'items' | 'categories'>('items');
@@ -75,7 +74,6 @@ export default function AdminMenuPage({ repository }: AdminMenuPageProps) {
   });
   const [itemError, setItemError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
 
   if (loading) return <AppLoading />;
   if (error) return <AppError error={error} />;
@@ -179,22 +177,6 @@ export default function AdminMenuPage({ repository }: AdminMenuPageProps) {
       sortOrder: item.sortOrder,
       imageUrl: item.imageUrl,
     });
-  }
-
-  async function handleImageSelected(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setItemError(null);
-    setUploadingImage(true);
-    try {
-      const targetId = editingItemId ?? `draft-${Date.now()}`;
-      const url = await uploadItemImage(targetId, file);
-      setItemInput((prev) => ({ ...prev, imageUrl: url }));
-    } catch (err) {
-      setItemError(mapMenuError(err).userMessage);
-    } finally {
-      setUploadingImage(false);
-    }
   }
 
   async function handleItemSubmit(e: FormEvent) {
@@ -567,14 +549,16 @@ export default function AdminMenuPage({ repository }: AdminMenuPageProps) {
 
                 <div className="table-form-field">
                   <label htmlFor="item-image" className="table-form-label">
-                    {vi.menu.imageLabel}
+                    Link ảnh món (URL)
                   </label>
                   <input
                     id="item-image"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => void handleImageSelected(e)}
-                    disabled={busy || uploadingImage}
+                    type="url"
+                    className="table-form-input"
+                    placeholder="https://..."
+                    value={itemInput.imageUrl}
+                    onChange={(e) => setItemInput((p) => ({ ...p, imageUrl: e.target.value }))}
+                    disabled={busy}
                   />
                 </div>
               </div>
@@ -589,9 +573,9 @@ export default function AdminMenuPage({ repository }: AdminMenuPageProps) {
                 <button
                   type="submit"
                   className="app-btn app-btn--primary"
-                  disabled={busy || uploadingImage}
+                  disabled={busy}
                 >
-                  {uploadingImage ? 'Đang tải ảnh...' : vi.menu.saveItemButton}
+                  {vi.menu.saveItemButton}
                 </button>
                 <button
                   type="button"
@@ -625,6 +609,8 @@ export default function AdminMenuPage({ repository }: AdminMenuPageProps) {
                         src={item.imageUrl || MENU_PLACEHOLDER_IMAGE}
                         alt={item.name}
                         className="menu-item-thumb"
+                        loading="lazy"
+                        decoding="async"
                         onError={(e) => {
                           e.currentTarget.src = MENU_PLACEHOLDER_IMAGE;
                         }}

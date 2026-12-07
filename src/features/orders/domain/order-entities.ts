@@ -1,5 +1,8 @@
 import type { DrinkSizeLabel } from '../../menu/domain/menu-entities';
 
+export const TAKEAWAY_TABLE_ID = 'takeaway';
+export const TAKEAWAY_TABLE_NAME = 'Mang về';
+
 export type OrderStatus =
   | 'new'
   | 'confirmed'

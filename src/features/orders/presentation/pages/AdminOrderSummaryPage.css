@@ -1,0 +1,112 @@
+.order-summary-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-summary-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.order-summary-page__title {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.order-summary-page__sub {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--color-muted, #6a6258);
+}
+
+.order-summary-section__title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  color: var(--color-text, #2a241e);
+}
+
+.order-summary-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.order-summary-card {
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e5dfd3);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-summary-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border, #e5dfd3);
+}
+
+.order-summary-card__count {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-primary, #6b8e3d);
+}
+
+.order-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-summary-list__item {
+  border-bottom: 1px dashed var(--color-border, #e5dfd3);
+  padding-bottom: 4px;
+}
+
+.order-summary-list__item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.order-summary-list__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.order-summary-qty {
+  color: var(--color-primary, #6b8e3d);
+  font-size: 1rem;
+}
+
+.order-summary-list__notes {
+  font-size: 0.8rem;
+  color: var(--color-muted, #6a6258);
+  margin-top: 2px;
+}
+
+.order-summary-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.order-summary-pagination__info {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-muted, #6a6258);
+}

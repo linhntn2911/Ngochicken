@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { vi } from '../../core/i18n/vi';
 import { useAuthSession } from '../../features/auth/presentation/useAuthSession';
+import { unlockOrderAudio } from '../../features/notifications/data/order-sound';
+import { AdminNotificationsProvider } from '../../features/notifications/presentation/AdminNotificationsContext';
+import { AdminOrderNotifications } from '../../features/notifications/presentation/AdminOrderNotifications';
 import './layouts.css';
 
 export interface AdminLayoutProps {
@@ -16,6 +19,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const isTablesActive = pathname === '/admin' || pathname.startsWith('/admin/tables');
   const isOrdersActive = pathname.startsWith('/admin/orders');
   const isMenuActive = pathname.startsWith('/admin/menu');
+  const isReportsActive = pathname.startsWith('/admin/reports');
+
+  useEffect(() => {
+    const handleFirstInteraction = () => {
+      unlockOrderAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstInteraction, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+    };
+  }, []);
 
   async function handleLogout() {
     await signOut();
@@ -23,7 +37,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className="admin-shell">
+    <AdminNotificationsProvider>
+      <div className="admin-shell">
       <a href="#main-content" className="skip-link">
         {vi.nav.skipToContent}
       </a>
@@ -56,9 +71,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             >
               {vi.adminPage.navMenu}
             </Link>
+            <Link
+              to="/admin/reports"
+              className={`admin-nav__item${isReportsActive ? ' admin-nav__item--active' : ''}`}
+            >
+              {vi.reports.navReports}
+            </Link>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+          <div className="admin-header__tools">
+            <AdminOrderNotifications />
             {state.status === 'authenticated' ? (
               <span className="table-pill">
                 {state.profile.displayName} · {vi.auth.roleAdminLabel}
@@ -76,6 +98,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <main id="main-content" className="admin-main" tabIndex={-1}>
         {children}
       </main>
-    </div>
+      </div>
+    </AdminNotificationsProvider>
   );
 }

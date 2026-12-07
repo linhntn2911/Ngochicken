@@ -249,5 +249,47 @@ describe('Firestore orders, statusEvents, and orderIdempotency security rules', 
         });
       }),
     );
+
+    // Admin adjusting/removing out-of-stock items on an active order
+    await assertSucceeds(
+      setDoc(doc(ownerDb, 'orders', 'order-adjust'), {
+        orderCode: 'NC-20261205-ADJ',
+        tableId: 'ban-01',
+        tableName: 'Bàn 1',
+        customerUid: 'anon-a',
+        status: 'new',
+        items: [
+          { menuItemId: 'ga-vien', name: 'Gà viên', sizeLabel: null, quantity: 1, unitPriceVnd: 30000, lineTotalVnd: 30000, note: '' },
+          { menuItemId: 'tra-chanh', name: 'Trà chanh', sizeLabel: 'L', quantity: 1, unitPriceVnd: 15000, lineTotalVnd: 15000, note: '' },
+        ],
+        itemCount: 2,
+        totalAmountVnd: 45000,
+        idempotencyKey: 'idem-adj',
+      }),
+    );
+    await assertSucceeds(updateDoc(doc(adminDb, 'orders', 'order-adjust'), { status: 'confirmed' }));
+    await assertSucceeds(
+      runTransaction(passwordAdminDb, async (tx) => {
+        const snap = await tx.get(doc(passwordAdminDb, 'orders', 'order-adjust'));
+        if (!snap.exists()) return;
+        tx.update(doc(passwordAdminDb, 'orders', 'order-adjust'), {
+          items: [
+            { menuItemId: 'tra-chanh', name: 'Trà chanh', sizeLabel: 'L', quantity: 1, unitPriceVnd: 15000, lineTotalVnd: 15000, note: '' },
+          ],
+          itemCount: 1,
+          totalAmountVnd: 15000,
+          updatedAt: serverTimestamp(),
+        });
+        tx.set(doc(passwordAdminDb, 'auditEvents', 'audit-adj'), {
+          actorUid: 'admin-active',
+          actorRole: 'admin',
+          action: 'order.admin_adjust_items',
+          entityType: 'order',
+          entityId: 'order-adjust',
+          details: { orderCode: 'NC-20261205-ADJ', fromItemCount: 2, toItemCount: 1, totalAmountVnd: 15000 },
+          createdAt: serverTimestamp(),
+        });
+      }),
+    );
   });
 });

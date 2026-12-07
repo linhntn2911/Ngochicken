@@ -1,5 +1,5 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react';
-import { defaultAuthRepository } from '../data/firebase-auth-repository';
+import { defaultAuthRepository, getCachedAdminProfile } from '../data/firebase-auth-repository';
 import type { AdminProfile, AuthSessionState, LoginCredentials } from '../domain/admin-profile';
 import type { AuthRepository } from '../domain/auth-repository';
 
@@ -22,7 +22,16 @@ export function AuthProvider({
   repository = defaultAuthRepository,
   initialState,
 }: AuthProviderProps) {
-  const [state, setState] = useState<AuthSessionState>(initialState ?? { status: 'loading' });
+  const [state, setState] = useState<AuthSessionState>(() => {
+    if (initialState) return initialState;
+    if (repository === defaultAuthRepository) {
+      const cached = getCachedAdminProfile();
+      if (cached) {
+        return { status: 'authenticated', profile: cached };
+      }
+    }
+    return { status: 'loading' };
+  });
 
   useEffect(() => {
     if (initialState) return undefined;

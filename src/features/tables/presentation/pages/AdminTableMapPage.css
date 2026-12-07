@@ -62,9 +62,11 @@
     background-color var(--motion-short) ease;
 }
 
-.table-tile:hover {
-  border-color: var(--color-brand);
-  background-color: var(--color-brand-soft);
+@media (hover: hover) {
+  .table-tile:hover {
+    border-color: var(--color-brand);
+    background-color: var(--color-brand-soft);
+  }
 }
 
 .table-tile--selected {
@@ -75,6 +77,61 @@
 .table-tile--paused {
   opacity: 0.72;
   background-color: var(--color-surface-alt);
+}
+
+.table-tile__trigger {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.table-tile__actions {
+  width: 100%;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.table-tile__confirm-btn {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #d4941a;
+  background: #fef5e2;
+  color: #8a5600;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-tile__complete-btn {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-brand-strong, #55732e);
+  background: var(--color-brand, #6b8e3d);
+  color: var(--color-on-brand, #ffffff);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-tile__confirm-btn:disabled,
+.table-tile__complete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .table-tile__top {
@@ -257,4 +314,34 @@
     width: 180px;
     height: 180px;
   }
+}
+
+.table-tile__due {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-danger, #c43b3b);
+  background-color: var(--color-danger-soft, #fdecec);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.table-settlement-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #f5c2c2;
+  background: #fdecec;
+  margin-bottom: 10px;
+}
+
+.table-settlement-box__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+  color: #8f2424;
 }

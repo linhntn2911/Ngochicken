@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { vi } from '../../../../core/i18n/vi';
 import { AppEmpty } from '../../../../core/ui/AppEmpty';
 import { AppError } from '../../../../core/ui/AppError';
@@ -48,9 +49,17 @@ export default function AdminOrdersPage({ repository }: AdminOrdersPageProps) {
     <div className="admin-orders-page">
       <div className="admin-orders-page__head">
         <h1 className="admin-orders-page__title">{vi.orders.admin.pageTitle}</h1>
-        <span className="admin-orders-page__badge">
-          {vi.orders.admin.activeQueueTitle}: {activeQueueOrders.length}
-        </span>
+        <div className="admin-orders-page__head-actions">
+          <span className="admin-orders-page__badge">
+            {vi.orders.admin.activeQueueTitle}: {activeQueueOrders.length}
+          </span>
+          <Link to="/admin/orders/new" className="app-btn app-btn--secondary">
+            + Tạo đơn tại bàn
+          </Link>
+          <Link to="/admin/orders/summary" className="app-btn app-btn--primary">
+            {vi.orders.admin.summaryButton}
+          </Link>
+        </div>
       </div>
 
       {actionError ? (
@@ -61,42 +70,6 @@ export default function AdminOrdersPage({ repository }: AdminOrdersPageProps) {
           </button>
         </div>
       ) : null}
-
-      <section className="admin-orders-queue" aria-labelledby="active-queue-heading">
-        <h2 id="active-queue-heading" className="admin-orders-section-title">
-          {vi.orders.admin.activeQueueTitle}
-        </h2>
-        {activeQueueOrders.length === 0 ? (
-          <AppEmpty
-            title={vi.orders.admin.emptyQueueTitle}
-            description={vi.orders.admin.emptyQueueDescription}
-          />
-        ) : (
-          <div className="admin-orders-queue__strip">
-            {activeQueueOrders.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                className={`admin-order-chip${
-                  selectedOrder?.id === order.id ? ' admin-order-chip--selected' : ''
-                }`}
-                onClick={() => selectOrder(order.id)}
-              >
-                <div className="admin-order-chip__top">
-                  <strong>{order.tableName}</strong>
-                  <span className={`order-status-badge order-status-badge--${order.status}`}>
-                    {vi.orders.admin.statuses[order.status]}
-                  </span>
-                </div>
-                <div className="admin-order-chip__meta">
-                  <span>{order.orderCode}</span>
-                  <span className="tabular-nums">{formatVnd(order.totalAmountVnd)}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
 
       <div className="admin-orders-grid">
         <section className="admin-orders-list-panel" aria-labelledby="recent-orders-heading">

@@ -17,6 +17,34 @@ export interface PublicTableProviderProps {
   initialResolution?: PublicTableResolution;
 }
 
+const TABLE_CACHE_PREFIX = 'ngochicken:table_cache:';
+
+function loadCachedTable(token: string | null): PublicTableResolution | null {
+  if (!token) return null;
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null;
+    const raw = window.sessionStorage.getItem(`${TABLE_CACHE_PREFIX}${token}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublicTableResolution;
+    return parsed?.status === 'valid' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedTable(token: string, resolution: PublicTableResolution): void {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (resolution.status === 'valid') {
+      window.sessionStorage.setItem(`${TABLE_CACHE_PREFIX}${token}`, JSON.stringify(resolution));
+    } else {
+      window.sessionStorage.removeItem(`${TABLE_CACHE_PREFIX}${token}`);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function PublicTableProvider({
   children,
   repository = defaultTableRepository,
@@ -25,7 +53,10 @@ export function PublicTableProvider({
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const [resolution, setResolution] = useState<PublicTableResolution>(
-    initialResolution ?? (token ? { status: 'loading' } : { status: 'idle' }),
+    () =>
+      initialResolution ??
+      loadCachedTable(token) ??
+      (token ? { status: 'loading' } : { status: 'idle' }),
   );
 
   const resolve = useCallback(async () => {
@@ -35,8 +66,14 @@ export function PublicTableProvider({
       return;
     }
 
-    setResolution({ status: 'loading' });
+    const cached = loadCachedTable(token);
+    if (cached) {
+      setResolution(cached);
+    } else {
+      setResolution({ status: 'loading' });
+    }
     const result = await repository.resolveTableByToken(token);
+    saveCachedTable(token, result);
     setResolution(result);
   }, [initialResolution, repository, token]);
 

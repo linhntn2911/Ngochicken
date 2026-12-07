@@ -6,7 +6,7 @@ import {
 import type { CartItem } from '../../cart/domain/cart-entities';
 import { firestoreOrderRepository } from '../data/firestore-order-repository';
 import { generateIdempotencyKey, type Order } from '../domain/order-entities';
-import type { OrderRepository } from '../domain/order-repository';
+import type { OrderRepository, PlaceOrderResolvedSnapshot } from '../domain/order-repository';
 
 export function usePlaceOrder(repository: OrderRepository = firestoreOrderRepository) {
   const [submitting, setSubmitting] = useState(false);
@@ -18,6 +18,7 @@ export function usePlaceOrder(repository: OrderRepository = firestoreOrderReposi
     tableId: string;
     qrToken: string;
     items: readonly CartItem[];
+    resolvedSnapshot?: PlaceOrderResolvedSnapshot;
     onSuccess?: (order: Order) => void;
   }): Promise<Order | null> {
     if (submitting) return null;
@@ -36,6 +37,7 @@ export function usePlaceOrder(repository: OrderRepository = firestoreOrderReposi
           quantity: item.quantity,
           note: item.note,
         })),
+        resolvedSnapshot: params.resolvedSnapshot,
       });
 
       setConfirmedOrder(order);

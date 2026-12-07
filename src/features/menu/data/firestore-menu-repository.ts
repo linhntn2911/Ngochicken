@@ -63,6 +63,21 @@ function addCatalogAudit(
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Failed to read image'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read image'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export class FirestoreMenuRepository implements MenuRepository {
   subscribeAdminCatalog(
     onData: (catalog: MenuCatalogSnapshot) => void,
@@ -415,31 +430,34 @@ export class FirestoreMenuRepository implements MenuRepository {
   async uploadItemImage(itemId: string, file: File): Promise<string> {
     try {
       const optimized = await optimizeMenuImage(file);
-      const { storage } = getFirebaseClients();
-      const fileRef = ref(storage, `menu-items/${itemId}/${Date.now()}.webp`);
+      try {
+        const { storage } = getFirebaseClients();
+        const fileRef = ref(storage, `menu-items/${itemId}/${Date.now()}.webp`);
 
-      const uploadPromise = (async () => {
-        await uploadBytes(fileRef, optimized, {
-          contentType: optimized.type || 'image/webp',
+        const uploadPromise = (async () => {
+          await uploadBytes(fileRef, optimized, {
+            contentType: optimized.type || 'image/webp',
+          });
+          return await getDownloadURL(fileRef);
+        })();
+
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error('STORAGE_TIMEOUT')), 4000);
         });
-        return await getDownloadURL(fileRef);
-      })();
 
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(
-          () =>
-            reject(
-              createFoundationError(
-                'MENU_NETWORK_ERROR',
-                'Không kết nối được dịch vụ lưu trữ ảnh (hãy bật cả Storage Emulator).',
-                { retryable: true },
-              ),
-            ),
-          10000,
-        );
-      });
-
-      return await Promise.race([uploadPromise, timeoutPromise]);
+        return await Promise.race([uploadPromise, timeoutPromise]);
+      } catch {
+        // Fallback when Firebase Storage is unavailable (e.g. Spark free plan without Storage bucket)
+        const dataUrl = await blobToDataUrl(optimized);
+        if (dataUrl.length > 450_000) {
+          throw createFoundationError(
+            'MENU_IMAGE_TOO_LARGE',
+            'Ảnh sau khi nén vẫn quá lớn để lưu trực tiếp. Vui lòng chọn ảnh nhỏ hơn.',
+            { retryable: false },
+          );
+        }
+        return dataUrl;
+      }
     } catch (error) {
       throw mapMenuError(error);
     }

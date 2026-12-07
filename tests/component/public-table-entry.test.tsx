@@ -32,7 +32,9 @@ function renderPublicEntry(initialResolution: PublicTableResolution) {
 describe('Public table QR entry states', () => {
   it('renders loading, valid, inactive, invalid, and error states in Vietnamese', async () => {
     const { unmount } = renderPublicEntry({ status: 'loading' });
-    expect(screen.getByRole('status')).toHaveTextContent('Đang xác thực bàn...');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Ngô Chicken kính chào quý khách... Quý khách vui lòng chờ một chút...',
+    );
     unmount();
 
     const validRender = renderPublicEntry({

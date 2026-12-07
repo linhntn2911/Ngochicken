@@ -95,3 +95,9 @@
   font-size: 1.05rem;
   padding-top: 4px;
 }
+
+.order-confirm__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

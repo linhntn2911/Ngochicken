@@ -1,11 +1,17 @@
-import { useState } from 'react';
+import { signInAnonymously } from 'firebase/auth';
+import { useEffect, useState } from 'react';
+import { getFirebaseClients } from '../../../../core/firebase/client';
 import { vi } from '../../../../core/i18n/vi';
 import { AppEmpty } from '../../../../core/ui/AppEmpty';
 import { AppError } from '../../../../core/ui/AppError';
 import { AppLoading } from '../../../../core/ui/AppLoading';
 import { CartDrawer } from '../../../cart/presentation/CartDrawer';
 import { useCustomerCart } from '../../../cart/presentation/useCustomerCart';
-import type { OrderRepository } from '../../../orders/domain/order-repository';
+import type {
+  CustomerOrderTrackingRepository,
+  OrderRepository,
+} from '../../../orders/domain/order-repository';
+import { CustomerOrderTrackingView } from '../../../orders/presentation/CustomerOrderTrackingView';
 import { OrderConfirmationView } from '../../../orders/presentation/OrderConfirmationView';
 import { usePlaceOrder } from '../../../orders/presentation/usePlaceOrder';
 import type { DiningTable } from '../../../tables/domain/table-layout';
@@ -30,12 +36,14 @@ export interface CustomerMenuPageProps {
   table: DiningTable;
   repository?: MenuRepository;
   orderRepository?: OrderRepository;
+  trackingRepository?: CustomerOrderTrackingRepository;
 }
 
 export default function CustomerMenuPage({
   table,
   repository,
   orderRepository,
+  trackingRepository,
 }: CustomerMenuPageProps) {
   const { categories, items, loading, error } = usePublicMenu(repository);
   const { cartState, addItem, updateQuantity, updateNote, removeItem, clearCart } = useCustomerCart(
@@ -55,13 +63,40 @@ export default function CustomerMenuPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, DrinkSizeLabel>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const { auth } = getFirebaseClients();
+      if (!auth.currentUser) {
+        void signInAnonymously(auth).catch(() => {});
+      }
+    } catch {
+      // ignore in unit/component test environments without Firebase init
+    }
+  }, []);
 
   if (loading) return <AppLoading label={vi.states.loadingDefault} />;
   if (error) return <AppError error={error} />;
+  if (trackingOpen) {
+    return (
+      <CustomerOrderTrackingView
+        initialOrderId={trackingOrderId}
+        repository={trackingRepository}
+        onBackToMenu={() => setTrackingOpen(false)}
+      />
+    );
+  }
   if (confirmedOrder) {
     return (
       <OrderConfirmationView
         order={confirmedOrder}
+        onTrackOrder={() => {
+          setTrackingOrderId(confirmedOrder.id);
+          clearConfirmation();
+          setTrackingOpen(true);
+        }}
         onOrderMore={() => {
           clearConfirmation();
         }}
@@ -164,6 +199,8 @@ export default function CustomerMenuPage({
                   src={item.imageUrl || MENU_PLACEHOLDER_IMAGE}
                   alt={item.name}
                   className="customer-item-thumb"
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.src = MENU_PLACEHOLDER_IMAGE;
                   }}
@@ -219,13 +256,25 @@ export default function CustomerMenuPage({
           <span>{cartState.totalQuantity} món</span>
           <span>{formatVnd(cartState.subtotalVnd)}</span>
         </div>
-        <button
-          type="button"
-          className="sticky-cart-bar__btn"
-          onClick={() => setCartOpen(true)}
-        >
-          {vi.customerMenu.viewCartButton}
-        </button>
+        <div className="sticky-cart-bar__actions">
+          <button
+            type="button"
+            className="sticky-cart-bar__btn sticky-cart-bar__btn--ghost"
+            onClick={() => {
+              setTrackingOrderId(null);
+              setTrackingOpen(true);
+            }}
+          >
+            {vi.orders.tracking.myOrdersButton}
+          </button>
+          <button
+            type="button"
+            className="sticky-cart-bar__btn"
+            onClick={() => setCartOpen(true)}
+          >
+            {vi.customerMenu.viewCartButton}
+          </button>
+        </div>
       </div>
 
       <CartDrawer
@@ -246,6 +295,11 @@ export default function CustomerMenuPage({
             tableId: table.id,
             qrToken: table.qrToken,
             items: cartState.items,
+            resolvedSnapshot: {
+              table,
+              categories,
+              menuItems: items,
+            },
             onSuccess: () => {
               clearCart();
               setCartOpen(false);

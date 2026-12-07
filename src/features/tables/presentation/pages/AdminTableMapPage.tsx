@@ -1,9 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { vi } from '../../../../core/i18n/vi';
 import { AppEmpty } from '../../../../core/ui/AppEmpty';
 import { AppError } from '../../../../core/ui/AppError';
 import { AppLoading } from '../../../../core/ui/AppLoading';
 import { useAuthSession } from '../../../auth/presentation/useAuthSession';
+import { formatVnd } from '../../../menu/domain/menu-entities';
+import { firestoreOrderRepository } from '../../../orders/data/firestore-order-repository';
+import {
+  TAKEAWAY_TABLE_ID,
+  type Order,
+} from '../../../orders/domain/order-entities';
+import type { AdminOrderRepository } from '../../../orders/domain/order-repository';
+import { ACTIVE_QUEUE_STATUSES } from '../../../orders/domain/order-transitions';
 import { createPrintableQrCardPng, generateTableQrDataUrl } from '../../data/qr-generator';
 import { mapTableError } from '../../data/table-mapper';
 import {
@@ -22,6 +31,8 @@ interface QrMap {
 
 export interface AdminTableMapPageProps {
   repository?: TableRepository;
+  orderRepository?: Pick<AdminOrderRepository, 'subscribeRecentOrders'> &
+    Partial<Pick<AdminOrderRepository, 'transitionOrderStatus'>>;
 }
 
 const EMPTY_FORM: TableFormInput = {
@@ -32,7 +43,10 @@ const EMPTY_FORM: TableFormInput = {
   sortOrder: 9,
 };
 
-export default function AdminTableMapPage({ repository }: AdminTableMapPageProps) {
+export default function AdminTableMapPage({
+  repository,
+  orderRepository = firestoreOrderRepository,
+}: AdminTableMapPageProps) {
   const { state: authState } = useAuthSession();
   const actorUid = authState.status === 'authenticated' ? authState.profile.uid : '';
   const {
@@ -57,10 +71,44 @@ export default function AdminTableMapPage({ repository }: AdminTableMapPageProps
   const [formMode, setFormMode] = useState<'closed' | 'create' | 'edit'>('closed');
   const [formInput, setFormInput] = useState<TableFormInput>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  useEffect(() => {
+    try {
+      const unsub = orderRepository.subscribeRecentOrders(
+        (data) => setOrders(data),
+        () => setOrders([]),
+        80,
+      );
+      return () => unsub();
+    } catch {
+      return undefined;
+    }
+  }, [orderRepository]);
+
+  const activeDueByTable = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const order of orders) {
+      if (!ACTIVE_QUEUE_STATUSES.has(order.status)) continue;
+      map.set(order.tableId, (map.get(order.tableId) ?? 0) + order.totalAmountVnd);
+    }
+    return map;
+  }, [orders]);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
   const selectedTable = tables.find((t) => t.id === selectedId) ?? tables[0];
   const activeCount = tables.filter((t) => t.isActive).length;
+  const selectedTableActiveOrders = useMemo(
+    () =>
+      selectedTable
+        ? orders.filter(
+            (order) =>
+              order.tableId === selectedTable.id && ACTIVE_QUEUE_STATUSES.has(order.status),
+          )
+        : [],
+    [orders, selectedTable],
+  );
+  const selectedTableDue = selectedTable ? (activeDueByTable.get(selectedTable.id) ?? 0) : 0;
 
   useEffect(() => {
     if (!selectedId && tables[0]) {
@@ -204,6 +252,86 @@ export default function AdminTableMapPage({ repository }: AdminTableMapPageProps
     }
   }
 
+  async function handleConfirmTableOrders(targetTable: DiningTable | undefined = selectedTable) {
+    if (!targetTable || !orderRepository.transitionOrderStatus) {
+      return;
+    }
+    const newOrders = orders.filter(
+      (order) => order.tableId === targetTable.id && order.status === 'new',
+    );
+    if (newOrders.length === 0) {
+      return;
+    }
+    setBusyAction(true);
+    setFeedback(null);
+    try {
+      const transition = orderRepository.transitionOrderStatus;
+      await Promise.all(
+        newOrders.map((order) =>
+          transition({
+            orderId: order.id,
+            expectedFromStatus: 'new',
+            toStatus: 'confirmed',
+          }),
+        ),
+      );
+      setFeedback(`Đã xác nhận ${newOrders.length} đơn mới cho ${targetTable.name}.`);
+    } catch {
+      setFeedback('Không thể xác nhận đơn của bàn này. Vui lòng thử lại.');
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function handleCompleteTableOrders(targetTable: DiningTable | undefined = selectedTable) {
+    if (!targetTable || !orderRepository.transitionOrderStatus) {
+      return;
+    }
+    const targetOrders = orders.filter(
+      (order) => order.tableId === targetTable.id && ACTIVE_QUEUE_STATUSES.has(order.status),
+    );
+    if (targetOrders.length === 0) {
+      return;
+    }
+    setBusyAction(true);
+    setFeedback(null);
+    try {
+      const transition = orderRepository.transitionOrderStatus;
+      await Promise.all(
+        targetOrders.map(async (order) => {
+          let currentStatus = order.status;
+          if (currentStatus === 'new') {
+            const confirmed = await transition({
+              orderId: order.id,
+              expectedFromStatus: 'new',
+              toStatus: 'confirmed',
+            });
+            currentStatus = confirmed.status;
+          } else if (currentStatus === 'preparing') {
+            const ready = await transition({
+              orderId: order.id,
+              expectedFromStatus: 'preparing',
+              toStatus: 'ready',
+            });
+            currentStatus = ready.status;
+          }
+          if (currentStatus === 'confirmed' || currentStatus === 'ready') {
+            await transition({
+              orderId: order.id,
+              expectedFromStatus: currentStatus,
+              toStatus: 'completed',
+            });
+          }
+        }),
+      );
+      setFeedback(`Đã hoàn tất thanh toán cho ${targetTable.name}.`);
+    } catch {
+      setFeedback('Không thể hoàn tất tất cả đơn của bàn này. Vui lòng thử lại.');
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
   if (loading) {
     return <AppLoading />;
   }
@@ -230,6 +358,12 @@ export default function AdminTableMapPage({ repository }: AdminTableMapPageProps
         </div>
 
         <div className="qr-actions">
+          <Link
+            to={`/admin/orders/new?tableId=${TAKEAWAY_TABLE_ID}`}
+            className="app-btn app-btn--secondary"
+          >
+            Tạo đơn mang về
+          </Link>
           <button type="button" className="app-btn app-btn--secondary" onClick={openCreateForm}>
             {vi.tables.addTableButton}
           </button>
@@ -367,35 +501,71 @@ export default function AdminTableMapPage({ repository }: AdminTableMapPageProps
             <div className="floor-plan-grid" aria-label="Sơ đồ bàn quán Ngô Chicken">
               {tables.map((table) => {
                 const isSelected = table.id === selectedTable?.id;
+                const dueAmount = activeDueByTable.get(table.id) ?? 0;
+                const hasNewOrders = orders.some(
+                  (order) => order.tableId === table.id && order.status === 'new',
+                );
                 return (
-                  <button
+                  <div
                     key={table.id}
-                    type="button"
                     style={{ gridRow: table.row, gridColumn: table.column }}
                     className={`table-tile${isSelected ? ' table-tile--selected' : ''}${
                       !table.isActive ? ' table-tile--paused' : ''
                     }`}
-                    onClick={() => {
-                      setSelectedId(table.id);
-                      setConfirmDeleteId(null);
-                      setFeedback(null);
-                    }}
-                    aria-pressed={isSelected}
                   >
-                    <div className="table-tile__top">
-                      <span className="table-tile__name">{table.name}</span>
-                      <span
-                        className={`table-tile__status ${
-                          table.isActive
-                            ? 'table-tile__status--active'
-                            : 'table-tile__status--paused'
-                        }`}
-                      >
-                        {table.isActive ? 'Hoạt động' : 'Tạm khóa'}
-                      </span>
-                    </div>
-                    <span className="table-tile__code">Mã: {table.code}</span>
-                  </button>
+                    <button
+                      type="button"
+                      className="table-tile__trigger"
+                      onClick={() => {
+                        setSelectedId(table.id);
+                        setConfirmDeleteId(null);
+                        setFeedback(null);
+                      }}
+                      aria-pressed={isSelected}
+                    >
+                      <div className="table-tile__top">
+                        <span className="table-tile__name">{table.name}</span>
+                        <span
+                          className={`table-tile__status ${
+                            table.isActive
+                              ? 'table-tile__status--active'
+                              : 'table-tile__status--paused'
+                          }`}
+                        >
+                          {table.isActive ? 'Hoạt động' : 'Tạm khóa'}
+                        </span>
+                      </div>
+                      <span className="table-tile__code">Mã: {table.code}</span>
+                      {dueAmount > 0 ? (
+                        <span className="table-tile__due tabular-nums">
+                          Cần thu: {formatVnd(dueAmount)}
+                        </span>
+                      ) : null}
+                    </button>
+                    {dueAmount > 0 ? (
+                      <div className="table-tile__actions">
+                        {hasNewOrders ? (
+                          <button
+                            type="button"
+                            className="table-tile__confirm-btn"
+                            disabled={busyAction}
+                            onClick={() => void handleConfirmTableOrders(table)}
+                          >
+                            Xác nhận đơn
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="table-tile__complete-btn"
+                            disabled={busyAction}
+                            onClick={() => void handleCompleteTableOrders(table)}
+                          >
+                            Hoàn tất đơn
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
@@ -416,6 +586,38 @@ export default function AdminTableMapPage({ repository }: AdminTableMapPageProps
 
               {feedback ? <p className="table-feedback-ok">{feedback}</p> : null}
 
+              {selectedTableActiveOrders.length > 0 ? (
+                <div className="table-settlement-box">
+                  <div className="table-settlement-box__info">
+                    <strong className="tabular-nums">
+                      Cần thu: {formatVnd(selectedTableDue)}
+                    </strong>
+                    <span>{selectedTableActiveOrders.length} đơn chưa hoàn tất</span>
+                  </div>
+                  <div className="qr-actions">
+                    {selectedTableActiveOrders.some((order) => order.status === 'new') ? (
+                      <button
+                        type="button"
+                        className="app-btn app-btn--secondary"
+                        disabled={busyAction}
+                        onClick={() => void handleConfirmTableOrders(selectedTable)}
+                      >
+                        Xác nhận đơn
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="app-btn app-btn--primary"
+                        disabled={busyAction}
+                        onClick={() => void handleCompleteTableOrders(selectedTable)}
+                      >
+                        Hoàn tất đơn
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+
               <div className="qr-preview-box">
                 {selectedQr ? (
                   <img
@@ -430,6 +632,14 @@ export default function AdminTableMapPage({ repository }: AdminTableMapPageProps
               </div>
 
               <div className="qr-actions">
+                {selectedTable.isActive ? (
+                  <Link
+                    to={`/admin/orders/new?tableId=${selectedTable.id}`}
+                    className="app-btn app-btn--primary"
+                  >
+                    Thêm / bớt món
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   className="app-btn app-btn--primary"

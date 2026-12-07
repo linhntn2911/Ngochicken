@@ -1,6 +1,7 @@
 import type { FoundationError } from '../../../core/errors/error-messages';
-import type { DrinkSizeLabel } from '../../menu/domain/menu-entities';
-import type { Order, OrderStatus, OrderStatusEvent } from './order-entities';
+import type { DrinkSizeLabel, MenuCategory, MenuItem } from '../../menu/domain/menu-entities';
+import type { DiningTable } from '../../tables/domain/table-layout';
+import type { Order, OrderItem, OrderStatus, OrderStatusEvent } from './order-entities';
 
 export type OrderPlacementErrorCode =
   | 'ORDER_EMPTY_OR_INVALID'
@@ -23,11 +24,18 @@ export interface PlaceOrderItemInput {
   note: string;
 }
 
+export interface PlaceOrderResolvedSnapshot {
+  table: DiningTable;
+  categories: readonly Pick<MenuCategory, 'id' | 'isActive'>[];
+  menuItems: readonly MenuItem[];
+}
+
 export interface PlaceOrderRequest {
   tableId: string;
   qrToken: string;
   idempotencyKey: string;
   items: PlaceOrderItemInput[];
+  resolvedSnapshot?: PlaceOrderResolvedSnapshot;
 }
 
 export interface TransitionOrderRequest {
@@ -47,6 +55,17 @@ export interface OrderRepository {
   placeOrder(request: PlaceOrderRequest): Promise<Order>;
 }
 
+export interface AdminCreateOrderRequest {
+  tableId: string;
+  items: PlaceOrderItemInput[];
+}
+
+export interface AdminAdjustOrderItemsRequest {
+  orderId: string;
+  items: OrderItem[];
+  reason?: string;
+}
+
 export interface AdminOrderRepository {
   subscribeRecentOrders(
     onData: (orders: Order[]) => void,
@@ -60,4 +79,18 @@ export interface AdminOrderRepository {
     onError?: (err: FoundationError) => void,
   ): () => void;
   transitionOrderStatus(request: TransitionOrderRequest): Promise<Order>;
+  createAdminTableOrder?(request: AdminCreateOrderRequest): Promise<Order>;
+  adjustAdminOrderItems?(request: AdminAdjustOrderItemsRequest): Promise<Order>;
+}
+
+export interface CustomerOrderTrackingRepository {
+  subscribeMyOrders(
+    onData: (orders: Order[]) => void,
+    onError?: (err: FoundationError) => void,
+  ): () => void;
+  subscribeOrderStatusEvents(
+    orderId: string,
+    onData: (events: OrderStatusEvent[]) => void,
+    onError?: (err: FoundationError) => void,
+  ): () => void;
 }

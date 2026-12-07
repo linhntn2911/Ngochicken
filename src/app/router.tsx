@@ -26,6 +26,18 @@ const AdminMenuPage = lazy(
 const AdminOrdersPage = lazy(
   () => import('../features/orders/presentation/pages/AdminOrdersPage'),
 );
+const AdminOrderSummaryPage = lazy(
+  () => import('../features/orders/presentation/pages/AdminOrderSummaryPage'),
+);
+const AdminCreateOrderPage = lazy(
+  () => import('../features/orders/presentation/pages/AdminCreateOrderPage'),
+);
+const AdminNotificationsPage = lazy(
+  () => import('../features/notifications/presentation/pages/AdminNotificationsPage'),
+);
+const AdminReportsPage = lazy(
+  () => import('../features/reports/presentation/pages/AdminReportsPage'),
+);
 const NotFoundPage = lazy(() =>
   import('./routes/NotFoundPage').then((mod) => ({ default: mod.NotFoundPage })),
 );
@@ -112,10 +124,42 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/admin/orders/summary',
+    element: (
+      <RequireAdmin>
+        <AdminLayout>{withRouteFallback(<AdminOrderSummaryPage />)}</AdminLayout>
+      </RequireAdmin>
+    ),
+  },
+  {
+    path: '/admin/orders/new',
+    element: (
+      <RequireAdmin>
+        <AdminLayout>{withRouteFallback(<AdminCreateOrderPage />)}</AdminLayout>
+      </RequireAdmin>
+    ),
+  },
+  {
+    path: '/admin/notifications',
+    element: (
+      <RequireAdmin>
+        <AdminLayout>{withRouteFallback(<AdminNotificationsPage />)}</AdminLayout>
+      </RequireAdmin>
+    ),
+  },
+  {
     path: '/admin/menu',
     element: (
       <RequireAdmin>
         <AdminLayout>{withRouteFallback(<AdminMenuPage />)}</AdminLayout>
+      </RequireAdmin>
+    ),
+  },
+  {
+    path: '/admin/reports',
+    element: (
+      <RequireAdmin>
+        <AdminLayout>{withRouteFallback(<AdminReportsPage />)}</AdminLayout>
       </RequireAdmin>
     ),
   },
